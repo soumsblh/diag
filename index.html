@@ -36,7 +36,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .code .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .code .id{font:700 22px/1.2 ui-monospace,Menlo,Consolas,monospace}
 .tag{font-size:13px;font-weight:600;padding:3px 9px;border-radius:6px;background:var(--warnbg);color:var(--warn)}
-.tag.good{background:var(--okbg);color:var(--ok)}.tag.stop{background:var(--badbg);color:var(--bad)}
+.steps{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:14px 16px 14px 36px}.steps li{margin:6px 0}.bad{color:var(--bad)}.tag.good{background:var(--okbg);color:var(--ok)}.tag.stop{background:var(--badbg);color:var(--bad)}
 .code p{margin:6px 0}summary{cursor:pointer;min-height:28px}details.code{margin-top:10px}
 .code a{color:var(--brand);font-weight:600;display:inline-block;padding:8px 0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -68,7 +68,7 @@ dialog h2{margin-top:0}
 <div id="msg" role="alert" hidden></div>
 <section id="start">
   <h1>Branche l’adaptateur, puis connecte-toi</h1>
-  <p>1. Branche l’adaptateur sur la prise OBD2, souvent sous le volant.<br>2. Mets le contact.<br>3. Touche « Connecter » et choisis l’adaptateur (souvent « IOS-Vlink », « OBDII » ou « VEEPEAK »).</p>
+  <p>1. Branche l’adaptateur sur la prise OBD2, souvent sous le volant.<br>2. Mets le contact.<br>3. Touche « Connecter » et choisis l’adaptateur (« NORAUTO BT36044 », « IOS-Vlink », « OBDII »…).</p>
   <div class="col"><button class="pri" id="connect">Connecter l’adaptateur</button><button id="demo">Essayer sans voiture (démo)</button></div>
   <p class="dim" id="support"></p>
 </section>
@@ -320,7 +320,7 @@ async function open(make){
     while(true){const d=parsePid(raw,proto,base);if(!d||d.length<4)break;
       for(let i=0;i<32;i++)if(d[i>>3]&(128>>(i&7)))supported.add(base+i+1);
       base+=32;if(base>0x40||!supported.has(base))break;raw=await tryCmd("01"+h2(base))}
-    state(l.name);res={};vals={};mods=dpf=serv=soot=null;$("start").hidden=true;$("nav").hidden=$("off").hidden=false;show("diag");
+    sess=Date.now();state(l.name);res={};vals={};mods=dpf=serv=soot=null;$("start").hidden=true;$("nav").hidden=$("off").hidden=false;show("diag");
     busy=false;await scan();
   }catch(e){
     if(link){const l=link;link=null;l.abort&&l.abort();l.close()}
@@ -368,7 +368,7 @@ const rows=a=>`<div class="rows">${a.map(([k,v,c])=>`<div><span>${esc(k)}</span>
 function renderDiag(){
   const el=$("v-diag");
   if(busy){el.innerHTML='<div class="verdict"><h1>Lecture en cours…</h1><p>Garde le contact mis.</p></div>';return}
-  const [k,t,s]=verdict();let h=`<div class="verdict ${k}"><h1>${t}</h1><p>${s}</p></div><div class="col"><button class="pri" id="rescan">Relancer la lecture</button><button id="share">Partager le rapport</button></div>`;
+  const [k,t,s]=verdict();let h=`<div class="verdict ${k}"><h1>${t}</h1><p>${s}</p></div><div class="col"><button id="rescan">Relancer la lecture</button>${ASK}<button id="share">Partager le rapport</button></div>`+trackHtml();
   if(res.stored&&res.stored.length)h+="<h2>Enregistrés</h2>"+res.stored.map(card).join("");
   const pe=(res.pending||[]).filter(c=>!(res.stored||[]).includes(c));if(pe.length)h+="<h2>En attente de confirmation</h2>"+pe.map(card).join("");
   if(res.perm&&res.perm.length)h+=`<h2>Permanents</h2><p class="dim">Ils disparaissent seuls après réparation et quelques trajets.</p>`+res.perm.map(card).join("");
@@ -390,7 +390,9 @@ function renderCar(){
 function report(){
   const L=["RAPPORT DIAG AUTO"+(link&&link.demo?" (DÉMO, données fictives)":""),(res.when||new Date()).toLocaleString("fr-FR"),"VIN : "+(res.vin||"non communiqué"),"Résultat : "+verdict()[1]];
   for(const [n,a] of [["Enregistrés",res.stored],["En attente",res.pending],["Permanents",res.perm]])if(a&&a.length)L.push("",n+" :",...a.map(c=>"- "+c+" : "+describe(c).text));
-  for(const o of mods||[])if(o.dtcs&&o.dtcs.length)L.push("",o.name+" :",...o.dtcs.map(d=>"- défaut VW "+d.no+" ("+d.hex+")"+(d.now?" (présent)":" (mémorisé)")));else if(o.err&&o.err!=="absent")L.push("",o.name+" : défauts non lus");
+  for(const o of mods||[])if(o.dtcs&&o.dtcs.length)L.push("",o.name+(o.part?" (réf. "+o.part+")":"")+" :",...o.dtcs.map(d=>"- défaut VW "+d.no+" ("+d.hex+")"+(d.now?" (présent)":d.conf?" (mémorisé)":" (en attente)")));else if(o.err&&o.err!=="absent")L.push("",o.name+" : défauts non lus");
+  if(mods){const q=mods.filter(o=>o.err==="absent").map(o=>o.name),k=mods.filter(o=>o.dtcs&&!o.dtcs.length).map(o=>o.name);if(k.length)L.push("","Lus sans défaut : "+k.join(", "));if(q.length)L.push("Sans réponse : "+q.join(", "))}
+  {const t=getTrack();if(t&&t.v===(res.vin||"?"))L.push("","Suivi après effacement"+(t.s!==sess?" (après redémarrage)":" (avant redémarrage)")+" :",...t.items.map(i=>"- "+i.n+" "+i.c+" : "+trackState(t,i)))}
   if(dpf&&dpf.length)L.push("","Filtre à particules (à confirmer) :",...dpf.map(f=>"- "+f.join(" : ")));
   if(serv&&serv.length)L.push("","Entretien (à confirmer) :",...serv.map(f=>"- "+f.join(" : ")));
   if(res.freeze&&res.freeze.length)L.push("","Au moment du défaut "+res.freezeCode+" :",...res.freeze.map(f=>"- "+f.join(" : ")));
@@ -428,6 +430,40 @@ function show(v){
 /* ---------- Historique, gardé dans ce navigateur ---------- */
 const hist=()=>{try{return JSON.parse(localStorage.getItem("diag-hist"))||[]}catch{return []}};
 function save(){try{localStorage.setItem("diag-hist",JSON.stringify([{t:Date.now(),v:res.vin||"VIN inconnu",r:report()},...hist()].slice(0,40)));msg("Rapport enregistré sur ce téléphone.")}catch{msg("Ce navigateur bloque l’enregistrement. Partage plutôt le rapport.")}renderCar()}
+/* ---------- Suivi après effacement (survit à la coupure du contact) ---------- */
+let sess=0;
+const getTrack=()=>{try{return JSON.parse(localStorage.getItem("diag-track"))}catch{return memTrack}};let memTrack=null;
+function setTrack(t){memTrack=t;try{t?localStorage.setItem("diag-track",JSON.stringify(t)):localStorage.removeItem("diag-track")}catch{}}
+function addTrack(items){
+  if(!items.length)return;const v=res.vin||"?";let t=getTrack();
+  if(!t||t.v!==v||t.s!==sess)t={v,s:sess,t:0,items:[]};
+  t.t=Date.now();items.forEach(i=>{t.items=t.items.filter(x=>!(x.k===i.k&&x.c===i.c));t.items.push(i)});setTrack(t);
+}
+function trackState(t,i){ /* revenu | parti | inconnu */
+  if(i.k==="obd"){if(!res.when||+new Date(res.when)<i.t||!res.stored)return "inconnu";return [...res.stored,...(res.pending||[])].includes(i.c)?"revenu":res.pending?"parti":"inconnu"}
+  const o=(mods||[]).find(x=>x.m[1]===i.k);if(!o||!o.dtcs||o.at<i.t)return "inconnu";
+  return o.dtcs.some(d=>String(d.no)===i.c)?"revenu":"parti";
+}
+function trackHtml(){
+  const t=getTrack();if(!t||!link||(t.v!==(res.vin||"?")))return "";
+  const again=t.s!==sess,st=t.items.map(i=>[i,trackState(t,i)]),back=st.filter(x=>x[1]==="revenu").length,unk=st.filter(x=>x[1]==="inconnu").length;
+  const lab={revenu:["Revenu : défaut réel à traiter","bad"],parti:[again?"Pas revenu":"Effacé, à confirmer","g"],inconnu:["Pas encore relu","w"]};
+  const head=!again?["warn","Effacement fait, contrôle à finir","Certains défauts ne reviennent qu’au redémarrage."]
+    :unk?["warn","Relis les modules pour finir","Lance « Scanner les modules » pour contrôler ce qui n’a pas été relu."]
+    :back?["bad",back>1?back+" défauts sont revenus":"1 défaut est revenu","Ils ne sont pas réglés. Le reste n’est pas revenu."]
+    :["ok","Aucun défaut n’est revenu","Bon signe. Refais un contrôle après un trajet : certains défauts n’apparaissent qu’en roulant."];
+  return `<div class="verdict ${head[0]}" style="margin-top:14px"><h1 style="font-size:21px">${head[1]}</h1><p>${head[2]}</p></div>`
+    +(again?"":`<ol class="steps"><li>Coupe le contact et attends 30 secondes. L’app se déconnecte, c’est normal.</li><li>Démarre le moteur et laisse-le tourner 1 minute, dehors ou garage ouvert.</li><li>Coupe le moteur, puis remets seulement le contact.</li><li>Reconnecte l’adaptateur ici, puis relance le scan des modules.</li></ol>`)
+    +`<div class="rows" style="margin-top:10px">${st.map(([i,x])=>`<div><span>${esc(i.n)}<br><b>${esc(i.c)}</b></span><span class="${lab[x][1]}">${lab[x][0]}</span></div>`).join("")}</div><div class="col"><button data-endtrack>Terminer ce suivi</button></div>`;
+}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-endtrack]")){setTrack(null);renderDiag();renderVag()}
+  if(e.target.closest&&e.target.closest("[data-ask]"))copyAsk()});
+async function copyAsk(){
+  const t="Explique-moi ces défauts en langage simple. Pour chacun : ce que ça veut dire, si c’est grave, si ça peut être normal (équipement absent), et quoi contrôler en premier.\n\n"+(res.vin?report().replace(res.vin,res.vin.slice(0,11)+"******"):report());
+  try{await navigator.clipboard.writeText(t);msg("Copié. Colle-le maintenant dans ta conversation avec Claude.")}catch{msg("Copie bloquée. Utilise « Partager le rapport » dans l’onglet Défauts.")}
+  scrollTo(0,0);
+}
+const ASK='<button class="pri" data-ask>Copier les codes pour Claude</button>';
 /* ---------- Modules groupe VW ---------- */
 let mods=null,dpf=null,serv=null,soot=null,vagNote="",target=null;
 const isVag=v=>/^(VSS|WVW|WV1|WV2|WVG|WAU|WUA|TRU|TMB)/.test(v||"");
@@ -435,7 +471,7 @@ const uds=(c,ms)=>{if(!udsAllowed(c))return Promise.reject(Error("Commande bloqu
 async function aim(m){for(const c of ["ATSH"+m[1],"ATCRA"+m[2],"ATFCSH"+m[1],"ATFCSD300000","ATFCSM1"]){const r=await cmd(c);if(!/OK/.test(r))return false}return true}
 async function unaim(){for(const c of ["ATFCSM0","ATAR","ATSH7DF","ATST32"])await tryCmd(c)}
 async function readMod(m){
-  const o={m,name:m[0]};if(!await aim(m)){o.err="adaptateur";return o}
+  const o={m,name:m[0],at:Date.now()};if(!await aim(m)){o.err="adaptateur";return o}
   const id=parseUds(await uds("22F187"),m[2],0x22);if(id.data)o.part=ascii(id.data.slice(3));
   let d=parseUds(await uds("19020D",12000),m[2],0x19);
   if(d.err==="refus"||d.err==="coupe"){const d2=parseUds(await uds("190208",12000),m[2],0x19);if(d2.data){d=d2;o.part2=1}}
@@ -475,14 +511,14 @@ async function scanVag(){
   }catch(e){if(link===l)msg(e.message)}
   finally{vagNote="";try{if(link===l)await unaim()}catch{}busy=false;if(link===l){renderVag();if(view==="live")live()}}
 }
-const ERR={absent:"Pas de réponse (module non monté ou autre adresse)",coupe:"Réponse incomplète : défauts non lus. Souvent dû à l’adaptateur.",attente:"Le module répond, mais pas à la lecture des défauts",refus:"Lecture refusée par le module"};
+const ERR={absent:"Pas de réponse",coupe:"Réponse incomplète : défauts non lus. Souvent dû à l’adaptateur.",attente:"Le module répond, mais pas à la lecture des défauts",refus:"Lecture refusée par le module"};
 function renderVag(){
   const el=$("v-vag");let h="<h1>Modules groupe VW</h1>";
   if(!isCan(proto)||proto!=="6")h+="<p>Cette voiture n’utilise pas le réseau CAN attendu. Le scan des modules n’est pas disponible.</p>";
   else if(busy&&vagNote)h+=`<div class="verdict"><h1>${esc(vagNote)}</h1><p>Garde le contact mis.</p></div>`;
   else{
     if(!link.demo&&!isVag(res.vin))h+='<p class="dim">'+(res.vin?"Le VIN ne semble pas être celui d’une Volkswagen, Audi, Seat ou Skoda. Ce scan est prévu pour elles.":"VIN non lu. Ce scan est prévu pour Volkswagen, Audi, Seat et Skoda, à partir de 2010 environ.")+"</p>";
-    h+=`<p class="dim">Contact mis, voiture à l’arrêt. Le scan lit seulement, il ne modifie rien.</p><div class="col"><button class="pri" id="vscan">${mods?"Relancer le scan":"Scanner les modules"}</button></div>`;
+    h+=`<p class="dim">Contact mis, voiture à l’arrêt. Le scan lit seulement, il ne modifie rien.</p><div class="col"><button class="pri" id="vscan">${mods?"Relancer le scan":"Scanner les modules"}</button>${mods?ASK:""}</div>`+trackHtml();
   }
   const note='<p class="dim" style="margin-top:10px">Lu avec des identifiants relevés par des propriétaires, pas une donnée constructeur. À comparer une fois avec un outil d’atelier.</p>';
   if(dpf&&dpf.length){h+="<h2>Filtre à particules</h2>";
@@ -490,9 +526,14 @@ function renderVag(){
     h+=rows(dpf)+note+'<details class="code"><summary><b>Avant une régénération</b></summary><p>Aucun défaut moteur présent. Réservoir au quart ou plus. Moteur chaud. Frein à main serré et point mort si elle se fait à l’arrêt.</p><p><b>L’échappement devient brûlant :</b> dehors, loin de tout ce qui brûle, et jamais sans surveillance.</p><p>Cette app ne peut pas la lancer : l’ordre du calculateur n’est pas public. Avec OBDeleven ou VCDS : 01 Moteur, Réglages de base, régénération de service du filtre à particules.</p></details>'}
   if(serv&&serv.length)h+="<h2>Entretien</h2>"+rows(serv)+note;
   if(mods&&mods.length)h+='<details class="code"><summary><b>Remettre l’entretien à zéro</b></summary><p>Se fait au combiné, sans outil. Procédure du groupe VW pour compteurs à aiguilles, à vérifier dans le manuel de la voiture :</p><p>1. Coupe le contact.<br>2. Maintiens le bouton de remise à zéro du combiné (0.0 / SET).<br>3. Remets le contact sans lâcher.<br>4. Lâche quand le message de remise à zéro s’affiche.<br>5. Appuie encore une fois pour confirmer.</p><p class="dim">La voiture peut repasser en intervalle fixe. Relance ensuite le scan pour vérifier.</p></details>';
-  if(mods&&mods.length){h+='<h2>Modules</h2><p class="dim">Les défauts sont affichés avec leur numéro groupe VW, comme dans VCDS.</p>'+mods.map((o,i)=>{
+  if(mods&&mods.length){
+    const now=mods.reduce((n,o)=>n+(o.dtcs||[]).filter(d=>d.now).length,0),mem=mods.reduce((n,o)=>n+(o.dtcs||[]).filter(d=>!d.now).length,0);
+    if(!busy)h+=`<h2>Modules</h2><p><b>${now}</b> présent${now>1?"s":""} maintenant, <b>${mem}</b> en mémoire.</p><p class="dim">« Présent maintenant » : à traiter en premier. « En mémoire » : ancien ou intermittent, à effacer puis recontrôler. Un défaut sur un équipement que la voiture n’a pas vient souvent d’un réglage du calculateur, mais vérifie avant de l’ignorer.</p>`;
+    const rank=o=>o.dtcs&&o.dtcs.some(d=>d.now)?0:o.dtcs&&o.dtcs.length?1:o.err&&o.err!=="absent"?2:3,mute=mods.filter(o=>o.err==="absent");
+    h+=mods.filter(o=>o.err!=="absent").sort((x,y)=>rank(x)-rank(y)).map(o=>{const i=mods.indexOf(o);
     const n=o.dtcs?o.dtcs.length:0;
-    return `<article class="code"><div class="top"><b>${esc(o.name)}</b>${o.dtcs?`<span class="tag ${n?"stop":"good"}">${n?n+" défaut"+(n>1?"s":""):"Aucun défaut"}</span>`:""}</div>${o.part?`<p class="dim">Réf. ${esc(o.part)}</p>`:""}${o.err?`<p class="dim">${ERR[o.err]||""}${o.nrc?" (code "+h2(o.nrc)+")":""}</p>`:""}${(o.dtcs||[]).map(d=>`<p><span class="id" style="font-size:19px">${d.no}</span> <span class="dim">(${d.hex})</span><br>${d.now?"<b>Présent maintenant</b>":d.conf?"Mémorisé, pas présent":"En attente"}<br><a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('VCDS "'+d.no+'" '+o.name.slice(3))}">Chercher ce numéro</a></p>`).join("")}${n&&o.m[1]==="7E0"?'<p class="dim">L’onglet « Défauts » donne les codes P du moteur.</p>':""}${o.part2?'<p class="dim">Défauts confirmés seulement.</p>':""}${n&&!o.m[3]&&!busy?`<button class="danger" data-clr="${i}">Effacer ce module</button>`:""}${n&&o.m[3]?'<p class="dim">Effacement non proposé pour l’airbag.</p>':""}</article>`}).join("")}
+    return `<article class="code"><div class="top"><b>${esc(o.name)}</b>${o.dtcs?`<span class="tag ${n?"stop":"good"}">${n?n+" défaut"+(n>1?"s":""):"Aucun défaut"}</span>`:""}</div>${o.part?`<p class="dim">Réf. ${esc(o.part)}</p>`:""}${o.err?`<p class="dim">${ERR[o.err]||""}${o.nrc?" (code "+h2(o.nrc)+")":""}</p>`:""}${(o.dtcs||[]).map(d=>`<p><span class="id" style="font-size:19px">${d.no}</span> <span class="dim">(${d.hex})</span><br>${d.now?"<b>Présent maintenant</b>":d.conf?"En mémoire, pas présent":"En attente"}<br><a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('VCDS "'+d.no+'" '+o.name.slice(3))}">Chercher ce numéro</a></p>`).join("")}${n&&o.m[1]==="7E0"?'<p class="dim">L’onglet « Défauts » donne les codes P du moteur.</p>':""}${o.part2?'<p class="dim">Défauts confirmés seulement.</p>':""}${n&&!o.m[3]&&!busy?`<button class="danger" data-clr="${i}">Effacer ce module</button>`:""}${n&&o.m[3]?'<p class="dim">Effacement non proposé pour l’airbag.</p>':""}</article>`}).join("");
+    if(mute.length)h+=`<details class="code"><summary><b>${mute.length} module${mute.length>1?"s":""} sans réponse</b></summary><p>${mute.map(o=>esc(o.name)).join("<br>")}</p><p class="dim">Souvent un équipement que la voiture n’a pas : ce n’est pas un défaut. Si elle l’a, relance le scan.</p></details>`}
   el.innerHTML=h;if($("vscan"))$("vscan").onclick=scanVag;
   el.querySelectorAll("[data-clr]").forEach(b=>b.onclick=()=>{target=mods[b.dataset.clr];$("dlg2t").textContent="Effacer : "+target.name+" ?";$("dlg2").showModal()});
 }
@@ -502,20 +543,22 @@ async function clearMod(){
     const rpm=supported.has(0x0C)?decode(0x0C,parsePid(await tryCmd("010C"),proto,0x0C)):0;
     if(rpm>0&&!l.demo)t="Le moteur tourne : coupe-le, remets le contact, puis réessaie.";
     else{await cmd("ATSTFF");await aim(o.m);const r=parseUds(await uds("14FFFFFF",12000),o.m[2],0x14);
+      if(r.data)addTrack(o.dtcs.map(d=>({k:o.m[1],n:o.name,c:String(d.no),t:Date.now()})));
       if(!l.demo)await sleep(1000);const n=await readMod(o.m);mods[mods.indexOf(o)]=n;
-      t=r.data?(n.dtcs&&n.dtcs.length?"Effacement accepté, mais un défaut est toujours présent.":"Effacement accepté par le module."):"Le module n’a pas confirmé l’effacement."}
+      t=r.data?(n.dtcs&&n.dtcs.length?"Effacement accepté, mais un défaut est revenu tout de suite : il est réel.":"Effacement accepté. Suis les étapes ci-dessous pour vérifier qu’il ne revient pas."):"Le module n’a pas confirmé l’effacement."}
   }catch(e){t=e.message}
   finally{vagNote="";try{if(link===l)await unaim()}catch{}busy=false;if(link===l){renderVag();msg(t)}}
 }
 async function clearCodes(){
-  $("dlg").close();if(busy||!link)return;busy=true;renderDiag();let ok=false,run=false;
+  $("dlg").close();if(busy||!link)return;busy=true;renderDiag();let ok=false,run=false;const old=[...new Set([...(res.stored||[]),...(res.pending||[])])];
   try{
     const rpm=supported.has(0x0C)?decode(0x0C,parsePid(await tryCmd("010C"),proto,0x0C)):0;
     run=rpm>0&&!link.demo;
     if(!run)ok=parseFrames(await tryCmd("04",10000),proto).some(x=>x.data[0]===0x44);
+    if(ok)addTrack(old.map(c=>({k:"obd",n:"Moteur",c,t:Date.now()})));
   }catch{return}finally{busy=false}
   await sleep(link&&link.demo?200:1500);await scan();
-  msg(run?"Le moteur tourne : coupe-le, remets le contact, puis réessaie.":ok?"Effacement accepté par la voiture. Un défaut toujours présent reviendra.":"La voiture a refusé l’effacement. Vérifie : contact mis, moteur éteint.");
+  msg(run?"Le moteur tourne : coupe-le, remets le contact, puis réessaie.":ok?"Effacement accepté. Suis les étapes ci-dessous pour vérifier que rien ne revient.":"La voiture a refusé l’effacement. Vérifie : contact mis, moteur éteint.");
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 $("connect").onclick=()=>open(bleLink);$("demo").onclick=()=>open(async()=>demoLink());
