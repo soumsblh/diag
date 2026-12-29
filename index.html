@@ -81,7 +81,7 @@ dialog h2{margin-top:0}
   <h1>Branche l’adaptateur, puis connecte-toi</h1>
   <p>1. Branche l’adaptateur sur la prise OBD2, souvent sous le volant.<br>2. Mets le contact.<br>3. Touche « Connecter » et choisis l’adaptateur (« NORAUTO BT36044 », « IOS-Vlink », « OBDII »…).</p>
   <div class="col"><button class="pri" id="connect">Connecter l’adaptateur</button><button data-shop="sch">Schémas, ampoules et entretien</button><button id="demo">Essayer sans voiture (démo)</button></div>
-  <p class="dim" id="support"></p><p class="dim">Version 7</p>
+  <p class="dim" id="support"></p><p class="dim">Version 8</p>
 </section>
 <section id="v-diag" hidden></section>
 <section id="v-live" hidden><h1>Valeurs en direct</h1><p class="dim">En roulant, laisse un passager regarder l’écran.</p><div class="grid" id="tiles"></div></section>
@@ -202,7 +202,7 @@ function describe(c){
   return {text,adv,stop:!!STOP[c]};
 }
 /* ---------- Groupe VW (UDS sur CAN) : lecture et effacement seulement ---------- */
-const VAG=[["01 Moteur","7E0","7E8"],["02 Boîte automatique","7E1","7E9"],["03 ABS / ESP","713","77D"],["44 Direction assistée","712","77C"],["15 Airbag","715","77F",1],["09 Électronique centrale","70E","778"],["17 Combiné d’instruments","714","77E"],["19 Passerelle","710","77A"],["08 Climatisation","746","7B0"],["16 Colonne de direction","70C","776"],["10 Aide au stationnement","70A","774"],["A5 Caméra / radar avant","74F","7B9"],["53 Frein de parking électrique","752","7BC"],["5F Radio / multimédia","773","7DD"]];
+const VAG=[["01 Moteur","7E0","7E8"],["02 Boîte automatique","7E1","7E9"],["03 ABS / ESP","713","77D"],["44 Direction assistée","712","77C"],["15 Airbag","715","77F",1],["09 Électronique centrale","70E","778"],["17 Combiné d’instruments","714","77E"],["19 Passerelle","710","77A"],["08 Climatisation","746","7B0"],["16 Colonne de direction","70C","776"],["10 Aide au stationnement","70A","774"],["A5 Caméra / radar avant","74F","7B9"],["53 Frein de parking électrique","752","7BC"],["5F Radio / multimédia","773","7DD"],["42 Porte conducteur","74A","7B4"],["52 Porte passager","74B","7B5"]];
 /* Seuls ces ordres peuvent partir vers un module */
 const udsAllowed=c=>/^(1001|1003|22F187|19020D|1902AE|1902FF|190209|190208|190201|14FFFFFF|22114F|22208B|22114E|22208C|22178C|221156|222243|222244|222260|222261|2222A0|2222A1)$/.test(c);
 /* Rend {data} ou {err} */
@@ -395,11 +395,12 @@ function renderShop(){
     h+=`<label class="km">Kilométrage actuel<input id="km" type="number" inputmode="numeric" min="0" max="999999" value="${km||""}" placeholder="Ex. : 150000"></label>`
     +(serv&&serv.length?"<h2>Lu dans la voiture</h2>"+rows(serv):"")
     +JOBS.map(j=>{const d=due(j,km);return `<details class="code"><summary><b>${j[1]}</b><br><span class="${d[0]}">${d[1]}</span></summary><ol>${j[4].map(x=>`<li>${x}</li>`).join("")}</ol><p class="dim">${j[5]}</p><button data-done="${j[0]}">Marquer comme fait aujourd’hui</button></details>`}).join("")
-    +`<details class="code"><summary><b>Remettre l’affichage d’entretien à zéro</b></summary>${RESET}</details><p class="dim">Tes dates restent sur ce téléphone. Les couples de serrage et outils de calage sont dans la documentation atelier Seat (erWin).</p>`;
+    +`<details class="code"><summary><b>Remettre l’affichage d’entretien à zéro</b></summary>${RESET}</details>${VITRES}<p class="dim">Tes dates restent sur ce téléphone. Les couples de serrage et outils de calage sont dans la documentation atelier Seat (erWin).</p>`;
   }
   $("v-shop").innerHTML=h;
   if($("km"))$("km").onchange=e=>{const v=Math.max(0,Math.min(999999,parseInt(e.target.value)||0));ls("diag-km",v);renderShop()};
 }
+const VITRES='<details class="code"><summary><b>Vitres électriques à réinitialiser</b><br><span class="dim">Après une batterie débranchée</span></summary><ol><li>Mets le contact et ferme les portes.</li><li>Tire le bouton de la vitre jusqu’à la fermeture complète.</li><li>Garde-le tiré encore 1 seconde, puis lâche.</li><li>Tire de nouveau et maintiens 1 seconde.</li><li>Recommence pour chaque vitre.</li></ol><p class="dim">D’après le manuel Seat Leon. Garde les mains hors de la vitre. Si seul le bouton conducteur réagit mal, contrôle le bloc de commande et le faisceau de porte.</p></details>';
 const RESET='<p>D’après le manuel Seat :</p><ol><li>Coupe le contact.</li><li>Maintiens le bouton <b>0.0 / SET</b> du compteur.</li><li>Remets le contact sans lâcher.</li><li>Lâche, puis appuie de nouveau dans les 20 secondes.</li></ol><p class="dim">Fais-le seulement après l’entretien.</p>';
 function shopClick(e){
   const q=s=>e.target.closest&&e.target.closest(s);let b;
@@ -546,7 +547,7 @@ function renderCar(){
   if($("wipe"))$("wipe").onclick=e=>{if(e.target.dataset.ok){try{localStorage.removeItem("diag-hist")}catch{}renderCar()}else{e.target.dataset.ok=1;e.target.textContent="Toucher encore pour confirmer"}};
 }
 function report(){
-  const L=["RAPPORT DIAG AUTO v7"+(link&&link.demo?" (DÉMO, données fictives)":""),(res.when||new Date()).toLocaleString("fr-FR"),"VIN : "+(res.vin||"non communiqué"),"Résultat : "+verdict()[1]];
+  const L=["RAPPORT DIAG AUTO v8"+(link&&link.demo?" (DÉMO, données fictives)":""),(res.when||new Date()).toLocaleString("fr-FR"),"VIN : "+(res.vin||"non communiqué"),"Résultat : "+verdict()[1]];
   for(const [n,a] of [["Enregistrés",res.stored],["En attente",res.pending],["Permanents",res.perm]])if(a&&a.length)L.push("",n+" :",...a.map(c=>"- "+c+" : "+describe(c).text));
   for(const o of mods||[])if(o.dtcs&&o.dtcs.length)L.push("",o.name+(o.part?" (réf. "+o.part+")":"")+" :",...o.dtcs.map(d=>"- défaut VW "+d.no+" ("+d.hex+")"+(vwn(o.m[1],d.no)?" = "+vwn(o.m[1],d.no)[0]+" "+vwn(o.m[1],d.no)[1]:"")+(d.now?" (présent)":d.conf?" (mémorisé)":" (en attente)")));else if(o.err&&o.err!=="absent")L.push("",o.name+" : défauts non lus ("+({coupe:"réponse incomplète",attente:"pas de réponse à la lecture des défauts",refus:"refus "+h2(o.nrc||0)}[o.err]||o.err)+")"+(o.part?", réf. "+o.part:""));
   if(mods){const q=mods.filter(o=>o.err==="absent").map(o=>o.name),k=mods.filter(o=>o.dtcs&&!o.dtcs.length).map(o=>o.name);if(k.length)L.push("","Lus sans défaut : "+k.join(", "));if(q.length)L.push("Sans réponse : "+q.join(", "))}
