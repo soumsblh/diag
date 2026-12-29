@@ -81,7 +81,7 @@ dialog h2{margin-top:0}
   <h1>Branche l’adaptateur, puis connecte-toi</h1>
   <p>1. Branche l’adaptateur sur la prise OBD2, souvent sous le volant.<br>2. Mets le contact.<br>3. Touche « Connecter » et choisis l’adaptateur (« NORAUTO BT36044 », « IOS-Vlink », « OBDII »…).</p>
   <div class="col"><button class="pri" id="connect">Connecter l’adaptateur</button><button data-shop="sch">Schémas, ampoules et entretien</button><button id="demo">Essayer sans voiture (démo)</button></div>
-  <p class="dim" id="support"></p><p class="dim">Version 10</p>
+  <p class="dim" id="support"></p><p class="dim">Version 11</p>
 </section>
 <section id="v-diag" hidden></section>
 <section id="v-live" hidden><h1>Valeurs en direct</h1><p class="dim">En roulant, laisse un passager regarder l’écran.</p><div class="grid" id="tiles"></div></section>
@@ -204,7 +204,7 @@ function describe(c){
 /* ---------- Groupe VW (UDS sur CAN) : lecture et effacement seulement ---------- */
 const VAG=[["01 Moteur","7E0","7E8"],["02 Boîte automatique","7E1","7E9"],["03 ABS / ESP","713","77D"],["44 Direction assistée","712","77C"],["15 Airbag","715","77F",1],["09 Électronique centrale","70E","778"],["17 Combiné d’instruments","714","77E"],["19 Passerelle","710","77A"],["08 Climatisation","746","7B0"],["16 Colonne de direction","70C","776"],["10 Aide au stationnement","70A","774"],["A5 Caméra / radar avant","74F","7B9"],["53 Frein de parking électrique","752","7BC"],["5F Radio / multimédia","773","7DD"],["42 Porte conducteur","74A","7B4"],["52 Porte passager","74B","7B5"]];
 /* Seuls ces ordres peuvent partir vers un module */
-const udsAllowed=c=>/^(1001|1003|22F187|19020D|1902AE|1902FF|190209|190208|190201|14FFFFFF|22114F|22208B|22114E|22208C|22178C|221156|222243|222244|222260|222261|2222A0|2222A1)$/.test(c);
+const udsAllowed=c=>/^(3E80|1001|1003|22F187|19020D|1902AE|1902FF|190209|190208|190201|14FFFFFF|22114F|22208B|22114E|22208C|22178C|221156|222243|222244|222260|222261|2222A0|2222A1)$/.test(c);
 /* Rend {data} ou {err} */
 function parseUds(raw,rx,sid){
   const m=parseFrames(raw,"6").filter(x=>x.ecu===rx),ok=m.find(x=>x.data[0]===sid+0x40);
@@ -547,7 +547,7 @@ function renderCar(){
   if($("wipe"))$("wipe").onclick=e=>{if(e.target.dataset.ok){try{localStorage.removeItem("diag-hist")}catch{}renderCar()}else{e.target.dataset.ok=1;e.target.textContent="Toucher encore pour confirmer"}};
 }
 function report(){
-  const L=["RAPPORT DIAG AUTO v10"+(link&&link.demo?" (DÉMO, données fictives)":""),(res.when||new Date()).toLocaleString("fr-FR"),"VIN : "+(res.vin||"non communiqué"),"Résultat : "+verdict()[1]];
+  const L=["RAPPORT DIAG AUTO v11"+(link&&link.demo?" (DÉMO, données fictives)":""),(res.when||new Date()).toLocaleString("fr-FR"),"VIN : "+(res.vin||"non communiqué"),"Résultat : "+verdict()[1]];
   for(const [n,a] of [["Enregistrés",res.stored],["En attente",res.pending],["Permanents",res.perm]])if(a&&a.length)L.push("",n+" :",...a.map(c=>"- "+c+" : "+describe(c).text));
   for(const o of mods||[])if(o.dtcs&&o.dtcs.length)L.push("",o.name+(o.part?" (réf. "+o.part+")":"")+" :",...o.dtcs.map(d=>"- défaut VW "+d.no+" ("+d.hex+")"+(vwn(o.m[1],d.no)?" = "+vwn(o.m[1],d.no)[0]+" "+vwn(o.m[1],d.no)[1]:"")+(d.now?" (présent)":d.conf?" (mémorisé)":" (en attente)")));else if(o.err&&o.err!=="absent")L.push("",o.name+" : défauts non lus ("+({coupe:"réponse incomplète",attente:"pas de réponse à la lecture des défauts",refus:o.nrc===0x21?"module occupé, code 21":"refus "+h2(o.nrc||0)}[o.err]||o.err)+(o.log?" ; essais "+o.log:"")+")"+(o.part?", réf. "+o.part:""));
   if(mods){const q=mods.filter(o=>o.err==="absent").map(o=>o.name),k=mods.filter(o=>o.dtcs&&!o.dtcs.length).map(o=>o.name);if(k.length)L.push("","Lus sans défaut : "+k.join(", "));if(q.length)L.push("Sans réponse : "+q.join(", "))}
@@ -641,12 +641,16 @@ async function aim(m){for(const c of ["ATSH"+m[1],"ATCRA"+m[2],"ATFCSH"+m[1],"AT
 async function unaim(){for(const c of ["ATFCSM0","ATAR","ATSH7DF","ATST32"])await tryCmd(c)}
 async function askDtc(c,m,log,max){
   let d,n=0;const t0=Date.now();
-  for(;;){d=parseUds(await uds(c,12000),m[2],0x19);n++;
+  for(;;){let raw=await uds(c,12000);d=parseUds(raw,m[2],0x19);n++;
+    /* Code 78 : le module prépare sa réponse. On garde l'écoute ouverte avec 3E80 (« testeur présent », sans effet). */
+    for(let i=0,k=log.length<3?9:3;i<k&&d.err==="attente";i++){vagNote="Lecture : "+m[0]+" prépare sa réponse…";renderVag();raw+="\r"+await uds("3E80",4000);d=parseUds(raw,m[2],0x19)}
+    if(!d.data)log.raw=raw.replace(/NO DATA/g,"-").replace(/[\s>]+/g," ").trim().slice(0,160);
     if(d.err!=="refus"||d.nrc!==0x21||n>=max||Date.now()-t0>15000)break;
     vagNote="Lecture : "+m[0]+" occupé, nouvel essai "+(n+1)+"…";renderVag();await new Promise(r=>setTimeout(r,700))}
   log.push(c.slice(4)+":"+(d.data?"ok":d.err==="refus"?h2(d.nrc||0):d.err)+(n>1?"x"+n:""));return d}
 async function readMod(m){
   const o={m,name:m[0],at:Date.now()};if(!await aim(m)){o.err="adaptateur";return o}
+  if(m[1]==="713")await tryCmd("ATAT0");
   let id=parseUds(await uds("22F187"),m[2],0x22);
   for(let i=0;i<4&&!id.data&&(id.err==="absent"||id.nrc===0x21)&&(m[1]==="713"||m[1]==="70C");i++){vagNote="Lecture : "+m[0]+", nouvel essai "+(i+2)+"…";renderVag();await new Promise(r=>setTimeout(r,600));if(i===1)await uds("1003");id=parseUds(await uds("22F187"),m[2],0x22)}
   if(id.data)o.part=ascii(id.data.slice(3));
@@ -654,8 +658,8 @@ async function readMod(m){
   if(d.err&&(id.data||d.err!=="absent"))for(const [k,c] of ["1902AE","1902FF","1003","19020D","1902AE","1902FF","190209","190208","190201"].entries()){
     if(c==="1003"){ext=!!parseUds(await uds(c),m[2],0x10).data;continue}
     const d2=await askDtc(c,m,log,k===3?12:3);if(d2.data){d=d2;if(/19020[981]$/.test(c))o.part2=1;break}if(d2.err!=="absent")d=d2}
-  if(ext)await uds("1001");
-  o.nrc=d.nrc;o.log=log.join(" ");if(d.data)o.dtcs=parseUdsDtcs(d.data);else o.err=id.data&&d.err==="absent"?"attente":d.err;
+  if(ext)await uds("1001");if(m[1]==="713")await tryCmd("ATAT1");
+  o.nrc=d.nrc;o.log=log.join(" ")+(log.raw?" ; brut "+log.raw:"");if(d.data)o.dtcs=parseUdsDtcs(d.data);else o.err=id.data&&d.err==="absent"?"attente":d.err;
   return o;
 }
 async function moving(){if(!supported.has(0x0D))return false;const v=decode(0x0D,parsePid(await tryCmd("010D"),proto,0x0D));return v>0&&!link.demo}
