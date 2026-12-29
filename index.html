@@ -60,6 +60,17 @@ nav button[aria-current=page]{color:var(--brand);border-top-color:var(--brand)}
 dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);max-width:min(420px,calc(100vw - 32px));padding:20px}
 dialog::backdrop{background:#0009}
 dialog h2{margin-top:0}
+.act{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:8px;margin:10px 0;overflow-x:auto;scrollbar-width:none}.tabs.wrap{flex-wrap:wrap}.tabs button{flex:none;padding:8px 14px}.tabs.small button{font-size:15px;min-height:44px}.tabs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--on)}
+.sch{display:block;width:100%;height:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;scroll-margin-top:84px;touch-action:manipulation}
+.sch text{font:600 13px system-ui,sans-serif;fill:var(--ink)}
+.bx{fill:var(--bg);stroke:var(--ink);stroke-width:1.8}.ln{fill:none;stroke:var(--dim);stroke-width:1.5}.gl{fill:var(--line);stroke:var(--dim)}.wh{fill:var(--ink)}
+.pa{stroke:#4a9bd4;background:#4a9bd4}.pc{stroke:#2362a8;background:#2362a8}.pe{stroke:#c2452d;background:#c2452d}.pg{stroke:#d08a1e;background:#d08a1e}.pf{stroke:#b08d2c;background:#b08d2c}.ph{stroke:#c2452d;background:#c2452d}.pr{stroke:#7f8f88;background:#7f8f88}.ar{fill:#c2452d}
+.pt{cursor:pointer}.pt .hit{fill:transparent}.pt .dot{fill:var(--card);stroke:var(--ink);stroke-width:2}.pt.sel .dot{fill:var(--brand);stroke:var(--brand)}.pt.sel text{fill:var(--on)}.pt.hot .dot{fill:var(--bad);stroke:var(--bad)}.pt.hot text{fill:var(--card)}.pt .ring{fill:none;stroke:var(--brand);stroke-width:3}.pt.hot .ring{stroke:var(--bad)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0;font-size:14px}.leg i{display:inline-block;width:20px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.lst div{cursor:pointer}.lmp path{fill:var(--warnbg);stroke:var(--warn);stroke-width:2;cursor:pointer}
+.lmp .lh{fill:transparent;stroke:transparent;stroke-width:14}.lmp .on{fill:var(--brand);stroke:var(--brand)}.blb{display:flex;gap:14px;align-items:center}.bulb{width:56px;height:64px;flex:none}.gls{fill:var(--bg);stroke:var(--ink);stroke-width:1.8}.amb .gls{fill:#f0a63a}.mt{fill:var(--dim);stroke:var(--ink);stroke-width:1.5}
+.code ol{margin:8px 0;padding-left:22px}.code li{margin:5px 0}.km{display:block;font-weight:600;margin:12px 0}.km input{display:block;width:100%;font:inherit;font-weight:400;margin-top:6px;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -69,16 +80,17 @@ dialog h2{margin-top:0}
 <section id="start">
   <h1>Branche l’adaptateur, puis connecte-toi</h1>
   <p>1. Branche l’adaptateur sur la prise OBD2, souvent sous le volant.<br>2. Mets le contact.<br>3. Touche « Connecter » et choisis l’adaptateur (« NORAUTO BT36044 », « IOS-Vlink », « OBDII »…).</p>
-  <div class="col"><button class="pri" id="connect">Connecter l’adaptateur</button><button id="demo">Essayer sans voiture (démo)</button></div>
+  <div class="col"><button class="pri" id="connect">Connecter l’adaptateur</button><button data-shop="sch">Schémas, ampoules et entretien</button><button id="demo">Essayer sans voiture (démo)</button></div>
   <p class="dim" id="support"></p>
 </section>
 <section id="v-diag" hidden></section>
 <section id="v-live" hidden><h1>Valeurs en direct</h1><p class="dim">En roulant, laisse un passager regarder l’écran.</p><div class="grid" id="tiles"></div></section>
 <section id="v-car" hidden></section>
 <section id="v-vag" hidden></section>
+<section id="v-shop" hidden></section>
 <section id="v-log" hidden><h1>Journal</h1><p class="dim">Tous les échanges avec la voiture. Si quelque chose ne marche pas, copie-le et envoie-le à la personne qui t’aide. Il peut contenir ton numéro de châssis (VIN).</p><button id="copylog">Copier le journal</button><pre id="log"></pre></section>
 </main>
-<nav id="nav" hidden><div><button data-v="diag">Défauts</button><button data-v="live">En direct</button><button data-v="vag">Modules</button><button data-v="car">Véhicule</button><button data-v="log">Journal</button></div></nav>
+<nav id="nav" hidden><div><button data-v="diag">Défauts</button><button data-v="live">En direct</button><button data-v="vag">Modules</button><button data-v="shop">Atelier</button><button data-v="car">Véhicule</button></div></nav>
 <dialog id="dlg"><h2>Effacer les défauts ?</h2><p>Moteur éteint, contact mis.</p><p>L’effacement éteint le voyant mais ne répare rien. Les données figées sont perdues et les autotests antipollution repartent de zéro : il faudra rouler avant un contrôle technique.</p><p>Copie le rapport avant si tu veux garder une trace.</p><div class="col"><button class="danger" id="doclear">Effacer les défauts</button><button id="noclear" class="pri">Annuler</button></div></dialog>
 
 <dialog id="dlg2"><h2 id="dlg2t"></h2><p>Moteur éteint, contact mis, voiture à l’arrêt.</p><p>Note les codes avant : l’effacement ne répare rien.</p><div class="col"><button class="danger" id="doclr2">Effacer ce module</button><button class="pri" id="noclr2">Annuler</button></div></dialog>
@@ -256,6 +268,144 @@ function demoReply(c,s){
 }
 </script>
 
+<script id="shop">
+"use strict";
+/* ---------- Atelier : schémas de principe, ampoules, entretien ---------- */
+/* Repères : [n°, x, y, nom, rôle, contrôles, codes P liés] */
+const SCH={
+air:{t:"Air, turbo et échappement",note:"Schéma de principe d’un 1.6 TDI. L’emplacement exact change selon le code moteur et la norme.",
+ pts:[
+ [1,48,40,"Filtre à air","Filtre l’air avant le turbo.","Filtre noir ou humide, boîtier mal fermé.",null],
+ [2,140,40,"Débitmètre d’air","Mesure l’air qui entre.","Connecteur, durite fendue après le débitmètre, filtre encrassé. Compare la mesure avant de le remplacer.",/^P010[0-4]$/],
+ [3,296,48,"Turbo et sa commande","Comprime l’air grâce aux gaz d’échappement.","Durites, commande de géométrie variable, fuite d’huile, jeu de l’axe moteur coupé et froid.",/^P(0234|0299|2263|004[5-9]|256[2-5])$/],
+ [4,250,452,"Échangeur et durites","Refroidit l’air comprimé.","Traces d’huile, collier desserré, durite percée : cause fréquente d’un manque de pression.",/^P0299$/],
+ [5,42,372,"Boîtier papillon","Règle l’arrivée d’air.","Encrassement, connecteur, adaptation après nettoyage avec un outil d’atelier.",/^P(012[0-3]|0638|21[0-3]\d)$/],
+ [6,76,196,"Pression et température d’admission","Mesure l’air dans le collecteur.","Capteur encrassé, connecteur, volets d’admission.",/^P(010[5-8]|011[0-3]|023[5-8]|2015)$/],
+ [7,128,206,"Bougies de préchauffage","Aident au démarrage à froid.","Mesure la résistance de chaque bougie et l’alimentation du module.",/^P(0380|067\d)$/],
+ [8,166,206,"Injecteurs","Envoient le gazole dans les cylindres.","Retour d’injecteurs, connecteurs, étanchéité. Circuit à très haute pression : ne desserre rien moteur tournant.",/^P(02(0\d|1[0-2])|03(0\d|1[0-2]))$/],
+ [9,108,316,"Capteur de vilebrequin","Donne le régime et la position du moteur.","Connecteur, câble, cible abîmée. Vérifie aussi le calage de la distribution.",/^P(033[5-9]|001[67])$/],
+ [10,206,172,"Capteur d’arbre à cames","Donne la position de l’arbre à cames.","Connecteur, calage de la distribution.",/^P(034\d|001[0-7])$/],
+ [11,206,316,"Température du liquide et thermostat","Surveille la chauffe du moteur.","Niveau à froid, thermostat resté ouvert, sonde.",/^P(011[5-9]|012[58]|0217)$/],
+ [12,296,154,"Sonde lambda","Mesure l’oxygène dans l’échappement.","Fuite d’échappement, câble brûlé, sonde.",/^P(01[3-6]\d|003\d|22[3-7]\d)$/],
+ [13,296,238,"Catalyseur et filtre à particules","Brûle et retient les polluants et la suie.","Regarde la suie dans « Modules ». Cherche la cause (EGR, injecteurs, petits trajets) avant de régénérer.",/^P(04[23]0|2002|242F|2463|2458|2459|244\d)$/],
+ [14,240,238,"Pression différentielle du filtre","Mesure l’encrassement du filtre.","Tuyaux fendus, bouchés ou débranchés, puis le capteur.",/^P(245[2-6]|047\d)$/],
+ [15,296,332,"Températures d’échappement","Protègent le turbo et le filtre.","Connecteur, câble fondu. Compare les sondes entre elles moteur froid.",/^P(054[4-9]|203[1-6]|208\d|242[6-9]|24[67]\d)$/],
+ [16,128,352,"Vanne EGR","Renvoie une partie des gaz vers l’admission.","Vanne grippée ou encrassée, connecteur.",/^P(040[0-9]|048[6-9]|042[5-9])$/],
+ [17,214,352,"Refroidisseur EGR","Refroidit les gaz renvoyés.","Perte de liquide sans fuite visible, encrassement.",/^P24[57]7$/]],
+ svg:`<g fill="none" stroke-width="13" stroke-linejoin="round"><path class="pa" d="M80 48H262"/><path class="pc" d="M320 48H346V452H42V240H92"/><path class="pe" d="M238 254H262V118H284M296 134V385"/><path class="pg" stroke-width="7" d="M290 352H12V92H226V56"/></g>
+ <rect class="bx" x="18" y="22" width="62" height="52" rx="5"/><path class="ln" d="M28 30V66M38 30V66M48 58V66M58 30V66M68 30V66"/>
+ <rect class="bx" x="112" y="34" width="56" height="28" rx="4"/>
+ <circle class="bx" cx="296" cy="48" r="30"/><circle class="bx" cx="296" cy="118" r="25"/><path class="ln" d="M296 78V93M282 104L310 132M310 104L282 132M276 34L316 62"/>
+ <rect class="bx" x="84" y="182" width="154" height="122" rx="8"/><g class="ln">${[104,138,172,206].map(x=>`<circle cx="${x+7}" cy="254" r="15"/><path d="M${x+7} 239V224"/>`).join("")}</g>
+ <rect class="bx" x="268" y="166" width="56" height="146" rx="16"/><path class="ln" d="M268 200H324M278 212V300M290 212V300M302 212V300M314 212V300"/><path class="ln" d="M268 214H250V262H268"/>
+ <rect class="bx" x="186" y="338" width="58" height="28" rx="4"/><path class="ln" d="M194 338V366M204 338V366M224 338V366M234 338V366"/><circle class="bx" cx="128" cy="352" r="16"/>
+ <rect class="bx" x="180" y="432" width="140" height="40" rx="4"/><path class="ln" d="M192 432V472M206 432V472M220 432V472M280 432V472M294 432V472M308 432V472"/><rect class="bx" x="22" y="358" width="40" height="28" rx="4"/>
+ <path class="ar" d="M288 384H304L296 400Z"/><text x="286" y="418" text-anchor="end">Sortie</text>`,h:486,
+ leg:[["pa","Air frais"],["pc","Air comprimé"],["pe","Échappement"],["pg","Recirculation (EGR)"]]},
+fuel:{t:"Circuit de gazole",note:"Schéma de principe. La pression après la pompe haute pression peut dépasser 1 500 bar : elle peut traverser la peau. Ne desserre rien moteur tournant ou juste après l’arrêt.",
+ pts:[[1,58,250,"Réservoir et pompe de gavage","Envoie le gazole vers le moteur.","Niveau réel, bruit de la pompe à la mise du contact, fusible.",/^P(0230|008[79]|062[7-9])$/],
+ [2,58,110,"Filtre à gazole","Retient l’eau et les impuretés.","Date du dernier remplacement, eau, air dans le circuit après intervention.",/^P0087$/],
+ [3,176,110,"Pompe haute pression","Met le gazole sous pression.","Limaille dans le circuit : si tu en trouves, arrête tout et contrôle l’ensemble.",/^P(008[7-9]|009[0-4])$/],
+ [4,280,64,"Rampe commune","Répartit le gazole vers les injecteurs.","Fuites, régulateur de pression.",/^P(008[7-9]|009[0-4])$/],
+ [5,334,64,"Capteur de pression de rampe","Mesure la pression.","Connecteur, comparaison avec la pression demandée.",/^P019\d$/],
+ [6,280,166,"Injecteurs","Dosent le gazole.","Test de retour, connecteurs, correction par cylindre avec un outil d’atelier.",/^P(02(0\d|1[0-2])|03(0\d|1[0-2]))$/]],
+ svg:`<g fill="none" stroke-width="8" stroke-linejoin="round"><path class="pf" d="M58 220V60H176V90"/><path class="ph" d="M200 110H222V64H236"/><path class="pr" stroke-width="5" d="M236 200V262H100M176 134V262"/></g>
+ <path class="bx" d="M14 222H100V286Q100 292 92 292H22Q14 292 14 286Z"/><rect class="bx" x="36" y="84" width="44" height="54" rx="8"/><path class="ln" d="M36 98H80"/><circle class="bx" cx="176" cy="110" r="26"/><path class="ln" d="M160 122L176 92L192 122Z"/>
+ <rect class="bx" x="232" y="52" width="92" height="24" rx="8"/>${[244,268,292,316].map(x=>`<path class="ph" fill="none" stroke-width="4" d="M${x} 76V140"/><path class="bx" d="M${x-6} 140H${x+6}V186L${x} 204L${x-6} 186Z"/>`).join("")}<path class="pr" fill="none" stroke-width="4" d="M236 200H238"/>`,h:304,leg:[["pf","Basse pression"],["ph","Haute pression"],["pr","Retour"]]},
+car:{t:"Où sont les modules",note:"Vue de dessus, avant de la voiture en haut, conduite à gauche. Emplacements indicatifs.",
+ pts:[[1,240,82,"Calculateur moteur","Gère le moteur.","Batterie et masses avant de le suspecter.",null,"7E0"],
+ [2,130,112,"Bloc ABS / ESP","Gère le freinage et l’ESP.","Regarde d’abord les capteurs de roue. Ne purge pas l’ABS sans outil adapté.",null,"713"],
+ [3,120,74,"Batterie","Alimente tout.","Tension moteur éteint et tournant, cosses serrées. Une batterie faible crée beaucoup de faux défauts.",/^P056\d$/],
+ [4,66,112,"Capteurs de vitesse de roue","Un par roue, au moyeu.","Capteur sale, câble abîmé, roulement. Servent aussi à l’alerte de pression des pneus.",/^C00[34]\d$/,"713"],
+ [5,180,146,"Direction assistée électrique","Sur la crémaillère.","Tension batterie, connecteur, calage de l’angle de volant.",null,"712"],
+ [6,134,206,"Combiné d’instruments","Affiche les alertes et l’entretien.","Lis le message affiché au compteur.",null,"714"],
+ [7,104,232,"Électronique centrale et passerelle","Éclairage, confort, réseau. Sous la planche de bord.","Ampoule grillée, fusible, humidité.",null,"70E 710"],
+ [8,180,216,"Climatisation","Commande au centre de la planche de bord.","Quantité de gaz, moteurs de volets, filtre d’habitacle.",null,"746"],
+ [9,180,266,"Calculateur d’airbag","Sous la console centrale.","N’interviens pas sur l’airbag sans formation : risque de déclenchement.",null,"715"],
+ [10,106,264,"Prise OBD et fusibles","Côté conducteur, sous la planche de bord.","Coupe le contact avant de toucher un fusible.",null,"-"],
+ [11,180,470,"Aide au stationnement","Capteurs dans le pare-chocs, si montée.","Si la voiture n’en a pas, un défaut ici peut venir d’un réglage.",null,"70A"],
+ [12,180,238,"Radio et écran","Au centre.","Fusible, mise en veille du système.",null,"773"]],
+ svg:`<path class="bx" d="M96 60Q100 26 180 24Q260 26 264 60L270 150V400Q268 470 180 476Q92 470 90 400V150Z"/><path class="gl" d="M104 172Q180 142 256 172L244 206Q180 188 116 206Z"/><path class="gl" d="M112 400Q180 416 248 400L256 430Q180 448 104 430Z"/><path class="ln" d="M112 214V392M248 214V392M96 150Q180 120 264 150"/>
+ ${[[78,84],[266,84],[78,356],[266,356]].map(([x,y])=>`<rect class="wh" x="${x}" y="${y}" width="17" height="56" rx="6"/>`).join("")}<circle class="ln" cx="134" cy="240" r="17"/><rect class="ln" x="116" y="262" width="42" height="50" rx="9"/><rect class="ln" x="202" y="262" width="42" height="50" rx="9"/><rect class="ln" x="116" y="342" width="128" height="44" rx="9"/>`,h:492,leg:[]}
+};
+let cur={tab:"sch",id:"air",sel:null};
+const allP=()=>[...new Set([...(res.stored||[]),...(res.pending||[])])];
+function hotCodes(p){const c=p[6]?allP().filter(x=>p[6].test(x)):[],k=(p[7]||"").split(" ");(mods||[]).forEach(o=>{if(k.includes(o.m[1])&&o.dtcs&&o.dtcs.length)c.push(o.name.slice(3)+" : "+o.dtcs.length+" défaut"+(o.dtcs.length>1?"s":""))});return c}
+function findP(code){for(const id of ["air","fuel","car"]){const p=SCH[id].pts.find(p=>p[6]&&p[6].test(code));if(p)return [id,p[0]]}return null}
+function openSch(id,n){cur={tab:"sch",id,sel:n};show("shop")}
+const locBtn=c=>{const f=findP(c);return f?`<button data-sch="${f[0]},${f[1]}">Voir où c’est</button>`:""};
+const modBtn=k=>{const p=SCH.car.pts.find(p=>(p[7]||"").split(" ").includes(k));return (p?`<button data-sch="car,${p[0]}">Voir où c’est</button>`:"")+(k==="70E"?'<button data-shop="amp">Changer une ampoule</button>':"")};
+/* Ampoules : manuel Seat Leon 2015 */
+const BULB={H7:'<path class="gls" d="M20 14Q20 4 28 4Q36 4 36 14V40H20Z"/><path class="ln" d="M24 34V18H32V34"/><path class="mt" d="M14 40H42V50H14Z"/><path class="ln" d="M22 50V60M34 50V60"/>',
+P21W:'<circle class="gls" cx="28" cy="20" r="16"/><path class="ln" d="M22 36V22H34V36"/><path class="mt" d="M18 34H38V56H18Z"/><path class="ln" d="M18 44H13M38 44H43M28 56V61"/>',
+W5W:'<path class="gls" d="M19 40V16Q19 5 28 5Q37 5 37 16V40Z"/><path class="ln" d="M24 38V20H32V38"/><path class="gls" d="M20 40H36V56H20Z"/><path class="ln" d="M24 56V44M32 56V44"/>',
+H8:'<path class="gls" d="M21 14Q21 5 28 5Q35 5 35 14V34H21Z"/><path class="mt" d="M14 34H42V42H14ZM22 42H34V50H22Z"/><path class="ln" d="M28 50V56H44"/>'};
+const drawB=t=>`<svg viewBox="0 0 56 64" class="bulb${t==="PY21W"?" amb":""}" aria-hidden="true">${BULB[{PY21W:"P21W",H21W:"P21W"}[t]||t]}</svg>`;
+const LAMPS=[
+["phare","Phare avant (halogène)",[["Croisement","H7",["Ouvre le capot.","Tire la boucle et retire le cache.","Débranche le connecteur.","Pousse le ressort vers l’intérieur et vers la droite pour le libérer.","Change l’ampoule : l’ergot du culot doit tomber dans l’encoche du réflecteur."]],["Route","H7",["Ouvre le capot.","Tire la boucle et retire le cache.","Fais glisser le connecteur à gauche ou à droite, puis tire.","Change l’ampoule."]],["Jour / position","P21W",["Tourne le porte-ampoule vers la gauche et tire.","Appuie sur l’ampoule et tourne à gauche pour la sortir. Prends une P21W SLL."]],["Clignotant","PY21W",["Tire la boucle et retire le cache.","Tourne le porte-ampoule à gauche et tire.","Appuie sur l’ampoule et tourne à gauche."]]],"Phare full LED : aucune ampoule à changer, il faut un atelier."],
+["brouillard","Antibrouillard avant",[["Antibrouillard","H8",["Retire la vis de la grille.","Retire les 3 vis du projecteur et sors-le.","Change l’ampoule."]]],"Accès difficile : le manuel conseille un atelier. Sur une FR, il faut aussi défaire des vis du passage de roue et du pare-chocs."],
+["aile","Feu arrière, sur l’aile",[["Stop / position","P21W",["Ouvre le hayon.","Déclipse le cache et dévisse la vis derrière.","Bascule le feu et sors-le, un chiffon dessous pour ne pas le rayer.","Déverrouille les languettes du porte-ampoules.","Appuie sur l’ampoule et tourne à gauche."]],["Clignotant","PY21W",["Mêmes étapes que le feu stop."]]],"Feux arrière à LED : seule l’ampoule du clignotant se change."],
+["hayon","Feu arrière, sur le hayon",[["Recul","P21W",["Ouvre le hayon et retire le cache de la garniture.","Déverrouille les languettes et sors le porte-ampoules.","Appuie, tourne à gauche pour sortir, à droite pour remettre.","Vérifie que les languettes se reclipsent."]],["Brouillard arrière","H21W",["Mêmes étapes que le feu de recul."]],["Position","W5W",["Sors le porte-ampoules comme ci-dessus.","Tire l’ampoule tout droit."]]],""],
+["plaque","Éclairage de plaque",[["Plaque","",["Pousse le feu, puis tire-le un peu.","Libère le verrou du connecteur et débranche.","Tourne le porte-ampoule et sors-le. Reprends le type inscrit sur l’ancienne ampoule."]]],""]];
+const FACES=`<svg viewBox="0 0 360 150" class="sch" role="img" aria-label="Avant et arrière de la voiture"><path class="bx" d="M14 74Q24 60 40 56L56 24H124L140 56Q156 60 166 74V122H14Z"/><path class="gl" d="M60 30H120L132 54H48Z"/><path class="ln" d="M62 78H118V92H62ZM60 104H120"/><path class="bx" d="M196 70Q202 56 214 52L228 22H312L326 52Q338 56 344 70V122H196Z"/><path class="gl" d="M234 28H306L316 50H224Z"/><path class="ln" d="M222 58V108H318V58M248 84H292V96H248"/>
+<g class="lmp"><path data-lamp="phare" d="M18 72L54 76L52 90L20 86ZM162 72L126 76L128 90L160 86Z"/><path data-lamp="brouillard" d="M26 102H48V114H26ZM132 102H154V114H132Z"/><path data-lamp="aile" d="M199 64H220V84H199ZM320 64H341V84H320Z"/><path data-lamp="hayon" d="M224 64H246V82H224ZM294 64H316V82H294Z"/><path data-lamp="plaque" d="M256 76H284V83H256Z"/></g><text x="90" y="142" text-anchor="middle">Avant</text><text x="270" y="142" text-anchor="middle">Arrière</text></svg>`;
+/* Entretien */
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
+const JOBS=[
+["oil","Vidange et filtre à huile",15000,12,["Huile norme <b>VW 507 00</b>, la seule admise par Seat sur les diesels à filtre à particules.","Environ 4,6 L avec le filtre. Verse un peu moins, puis complète à la jauge.","Remplace le filtre et la vis (ou le joint) de vidange.","Moteur tiède, voiture levée et <b>posée sur chandelles</b>, jamais sur le cric seul.","Démarre, cherche une fuite, coupe, attends et recontrôle le niveau."],"15 000 km ou 1 an en intervalle fixe. En LongLife (code QI6), suis l’affichage de la voiture."],
+["belt","Courroie de distribution et pompe à eau",210000,0,["Demande la facture du dernier remplacement. Sans preuve, considère-la comme non faite.","Calage avec les outils de blocage adaptés au code moteur : une erreur casse le moteur.","Remplace galets, tendeur et pompe à eau en même temps."],"210 000 km souvent cité pour ce moteur, certains garages conseillent bien avant. Confirme avec le code moteur."],
+["ff","Filtre à gazole",0,0,["Travaille moteur froid, sans flamme.","Purge l’air avant de redémarrer, sinon la pompe haute pression souffre."],"Intervalle : plan d’entretien Seat."],
+["af","Filtre à air et filtre d’habitacle",0,0,["Filtre à air dans le compartiment moteur, filtre d’habitacle derrière la boîte à gants.","Aspire le boîtier avant de poser le filtre neuf. Respecte le sens de la flèche."],"Intervalle : plan d’entretien Seat."],
+["br","Freins et liquide de frein",0,0,["Mesure plaquettes et disques sur les 4 roues.","Le niveau doit rester entre les deux repères. S’il baisse, cherche l’usure ou une fuite.","Frein de parking électrique : il faut un outil pour reculer les pistons."],"Intervalle : plan d’entretien Seat."],
+["ty","Pneus et pression",0,0,["Pressions : étiquette à l’intérieur de la <b>trappe à carburant</b>.","Gonfle à froid. Vis de roue : <b>120 Nm</b>, à recontrôler après quelques kilomètres.","Puis, sur l’écran : Setup, Réglages du véhicule, Pneus, Contrôle de la pression, Mémoriser (calibrage)."],"À contrôler tous les mois."],
+["co","Liquide de refroidissement",0,0,["N’ouvre jamais le bouchon à chaud.","Additif <b>G13</b> (violet), entre 40 et 60 % avec de l’eau distillée.","Un niveau qui baisse sans fuite visible : pense au refroidisseur EGR et au joint de culasse."],"Contrôle le niveau à froid."]];
+function due(j,km){
+  const d=(ls("diag-care")||{})[j[0]],mo=d?(Date.now()-d.t)/2629800000:0;
+  if(!j[2])return d?["g","Fait le "+new Date(d.t).toLocaleDateString("fr-FR")+(d.km?" à "+d.km.toLocaleString("fr-FR")+" km":"")]:["dim","Pas de date enregistrée"];
+  if(!d)return j[0]==="belt"&&km>=j[2]?["bad","À vérifier en priorité : "+km.toLocaleString("fr-FR")+" km"]:["w","Pas de date enregistrée"];
+  const left=d.km&&km?d.km+j[2]-km:null;
+  if((left!=null&&left<=0)||(j[3]&&mo>=j[3]))return ["bad","À faire maintenant"];
+  return ["g",left!=null?"Dans "+left.toLocaleString("fr-FR")+" km"+(j[3]?" ou "+Math.max(0,Math.ceil(j[3]-mo))+" mois":""):"Fait le "+new Date(d.t).toLocaleDateString("fr-FR")];
+}
+const sub=()=>`<div class="tabs">${[["sch","Schémas"],["amp","Ampoules"],["care","Entretien"]].map(([k,t])=>`<button data-shop="${k}" aria-pressed="${cur.tab===k}">${t}</button>`).join("")}</div>`;
+function renderShop(){
+  let h=(link?"":'<button data-back>Retour</button>')+"<h1 style='margin-top:10px'>Atelier</h1>"+sub();
+  if(cur.tab==="sch"){
+    const S=SCH[cur.id],hot=S.pts.map(hotCodes),i=S.pts.findIndex(p=>p[0]===cur.sel),p=S.pts[i];
+    h+=`<div class="tabs small">${Object.entries(SCH).map(([k,v])=>`<button data-sch="${k}," aria-pressed="${cur.id===k}">${{air:"Air et échappement",fuel:"Gazole",car:"Voiture"}[k]}</button>`).join("")}</div>
+    <h2 style="margin-top:14px">${S.t}</h2><svg class="sch" viewBox="0 0 360 ${S.h}" role="img" aria-label="${S.t}">${S.svg}${S.pts.map((q,n)=>`<g class="pt${hot[n].length?" hot":""}${q[0]===cur.sel?" sel":""}" data-sch="${cur.id},${q[0]}"><circle class="hit" cx="${q[1]}" cy="${q[2]}" r="19"/>${q[0]===cur.sel?`<circle class="ring" cx="${q[1]}" cy="${q[2]}" r="17"/>`:""}<circle class="dot" cx="${q[1]}" cy="${q[2]}" r="11"/><text x="${q[1]}" y="${q[2]+4.5}" text-anchor="middle">${q[0]}</text></g>`).join("")}</svg>
+    ${S.leg.length?`<div class="leg">${S.leg.map(([c,t])=>`<span><i class="${c}"></i>${t}</span>`).join("")}</div>`:""}`;
+    h+=p?`<article class="code" id="info"><div class="top"><b>${p[0]}. ${p[3]}</b>${hot[i].length?'<span class="tag stop">Défaut lié</span>':""}</div>${hot[i].length?`<p class="bad"><b>${hot[i].map(esc).join(", ")}</b></p>`:""}<p>${p[4]}</p><p><b>À contrôler :</b> ${p[5]}</p></article>`:'<p class="dim">Touche un numéro pour savoir ce que c’est et quoi contrôler. En rouge : un défaut lu y est lié.</p>';
+    h+=`<div class="rows lst">${S.pts.map((q,n)=>`<div data-sch="${cur.id},${q[0]}" role="button" tabindex="0"><span>${q[0]}. ${q[3]}</span><span class="bad">${hot[n].length?"Défaut lié":""}</span></div>`).join("")}</div><p class="dim" style="margin-top:10px">${S.note} Un code indique où chercher, pas forcément la pièce à changer.</p>`;
+  }else if(cur.tab==="amp"){
+    const L=LAMPS.find(l=>l[0]===cur.sel)||LAMPS[0];
+    h+=`<p>Touche le feu à changer.</p>${FACES.replace(/<path data-lamp="(\w+)" d="([^"]+)"\/>/g,(m,k,d)=>`<path class="lh" data-lamp="${k}" d="${d}"/><path class="${k===L[0]?"on":""}" data-lamp="${k}" d="${d}"/>`)}<div class="tabs small wrap">${LAMPS.map(l=>`<button data-lamp="${l[0]}" aria-pressed="${l===L}">${l[1]}</button>`).join("")}</div><h2>${L[1]}</h2>${L[3]?`<p class="dim">${L[3]}</p>`:""}
+    ${L[2].map(([n,t,st])=>`<article class="code"><div class="blb">${t?drawB(t):""}<div><b>${n}</b><br><span class="id">${t||"Voir l’ancienne"}</span></div></div><ol>${st.map(x=>`<li>${x}</li>`).join("")}</ol></article>`).join("")}
+    <p><b>Avant :</b> coupe le contact et les feux, laisse refroidir. Ne touche pas le verre avec les doigts. Mets le même type d’ampoule, puis teste le feu.</p><p class="dim">D’après le manuel Seat Leon de 2015. Le côté conducteur et le côté passager peuvent différer sur les feux de hayon.</p>`;
+  }else{
+    const km=ls("diag-km")||0;
+    h+=`<label class="km">Kilométrage actuel<input id="km" type="number" inputmode="numeric" min="0" max="999999" value="${km||""}" placeholder="Ex. : 150000"></label>`
+    +(serv&&serv.length?"<h2>Lu dans la voiture</h2>"+rows(serv):"")
+    +JOBS.map(j=>{const d=due(j,km);return `<details class="code"><summary><b>${j[1]}</b><br><span class="${d[0]}">${d[1]}</span></summary><ol>${j[4].map(x=>`<li>${x}</li>`).join("")}</ol><p class="dim">${j[5]}</p><button data-done="${j[0]}">Marquer comme fait aujourd’hui</button></details>`}).join("")
+    +`<details class="code"><summary><b>Remettre l’affichage d’entretien à zéro</b></summary>${RESET}</details><p class="dim">Tes dates restent sur ce téléphone. Les couples de serrage et outils de calage sont dans la documentation atelier Seat (erWin).</p>`;
+  }
+  $("v-shop").innerHTML=h;
+  if($("km"))$("km").onchange=e=>{const v=Math.max(0,Math.min(999999,parseInt(e.target.value)||0));ls("diag-km",v);renderShop()};
+}
+const RESET='<p>D’après le manuel Seat :</p><ol><li>Coupe le contact.</li><li>Maintiens le bouton <b>0.0 / SET</b> du compteur.</li><li>Remets le contact sans lâcher.</li><li>Lâche, puis appuie de nouveau dans les 20 secondes.</li></ol><p class="dim">Fais-le seulement après l’entretien.</p>';
+function shopClick(e){
+  const q=s=>e.target.closest&&e.target.closest(s);let b;
+  if(b=q("[data-sch]")){const [id,n]=b.dataset.sch.split(",");const same=view==="shop";openSch(id,+n||null);if(+n){const i=$("info");if(i&&(!same||b.closest(".lst")))document.querySelector("svg.sch").scrollIntoView({block:"start"})}}
+  else if(b=q("[data-lamp]")){cur={tab:"amp",sel:b.dataset.lamp};renderShop()}
+  else if(b=q("[data-shop]")){cur=b.dataset.shop==="sch"?{tab:"sch",id:"air",sel:null}:{tab:b.dataset.shop};show("shop")}
+  else if(b=q("[data-done]")){const c=ls("diag-care")||{};c[b.dataset.done]={t:Date.now(),km:ls("diag-km")||0};ls("diag-care",c);renderShop()}
+  else if(q("[data-back]")){$("v-shop").hidden=true;$("start").hidden=false;scrollTo(0,0)}
+  else if(q("[data-log]"))show("log");
+}
+document.addEventListener("click",shopClick);
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches&&e.target.matches("[data-sch][role=button]"))shopClick(e)});
+</script>
+
 <script id="app">
 "use strict";
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt()+";"),sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -320,7 +470,7 @@ async function open(make){
     while(true){const d=parsePid(raw,proto,base);if(!d||d.length<4)break;
       for(let i=0;i<32;i++)if(d[i>>3]&(128>>(i&7)))supported.add(base+i+1);
       base+=32;if(base>0x40||!supported.has(base))break;raw=await tryCmd("01"+h2(base))}
-    sess=Date.now();state(l.name);res={};vals={};mods=dpf=serv=soot=null;$("start").hidden=true;$("nav").hidden=$("off").hidden=false;show("diag");
+    sess=Date.now();state(l.name);res={};vals={};mods=dpf=serv=soot=null;$("start").hidden=$("v-shop").hidden=true;$("nav").hidden=$("off").hidden=false;show("diag");
     busy=false;await scan();
   }catch(e){
     if(link){const l=link;link=null;l.abort&&l.abort();l.close()}
@@ -330,7 +480,7 @@ async function open(make){
 }
 function closed(t){
   const l=link;link=null;liveRun++;if(l){l.abort&&l.abort();l.close()}
-  $("nav").hidden=$("off").hidden=true;$("start").hidden=false;["diag","live","vag","car","log"].forEach(v=>$("v-"+v).hidden=true);
+  $("nav").hidden=$("off").hidden=true;$("start").hidden=false;["diag","live","vag","shop","car","log"].forEach(v=>$("v-"+v).hidden=true);
   state("Non connecté");msg(t);["dlg","dlg2"].forEach(d=>$(d).open&&$(d).close());unlock();
 }
 
@@ -363,7 +513,7 @@ function verdict(){
   if(p)return ["warn",p>1?p+" défauts en attente":"1 défaut en attente","Détecté, mais pas encore confirmé par le calculateur."];
   return ["ok","Aucun défaut moteur","Cette page lit seulement les codes antipollution standard. Pour l’ABS, l’airbag ou le confort (groupe VW), ouvre « Modules »."];
 }
-const card=c=>{const d=describe(c);return `<article class="code"><div class="top"><span class="id">${c}</span><span class="tag ${d.stop?"stop":""}">${d.stop?"Arrêt conseillé":"À contrôler"}</span></div><p>${esc(d.text)}</p>${d.adv?`<p><b>${esc(d.adv)}</b></p>`:""}<a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent("code défaut "+c)}">Chercher ce code</a></article>`};
+const card=c=>{const d=describe(c);return `<article class="code"><div class="top"><span class="id">${c}</span><span class="tag ${d.stop?"stop":""}">${d.stop?"Arrêt conseillé":"À contrôler"}</span></div><p>${esc(d.text)}</p>${d.adv?`<p><b>${esc(d.adv)}</b></p>`:""}<div class="act">${locBtn(c)}<a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent("code défaut "+c)}">Chercher ce code</a></div></article>`};
 const rows=a=>`<div class="rows">${a.map(([k,v,c])=>`<div><span>${esc(k)}</span><span class="${c||""}">${esc(v)}</span></div>`).join("")}</div>`;
 function renderDiag(){
   const el=$("v-diag");
@@ -384,7 +534,7 @@ function renderCar(){
   if(st&&st.mon.length){const n=st.mon.filter(m=>!m[1]).length;h+=`<h2>Autotests antipollution</h2><p class="dim">${n?n+" test(s) pas encore terminé(s). C’est normal après un effacement ou une batterie débranchée.":"Tous les tests sont terminés."}</p>`+rows(st.mon.map(([m,o])=>[m,o?"Terminé":"Incomplet",o?"g":"w"]))}
   const H=hist();
   h+='<h2>Rapports enregistrés</h2><div class="col"><button class="pri" id="save">Enregistrer le rapport actuel</button></div>'+(H.length?H.map(x=>`<details class="code"><summary><b>${new Date(x.t).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}</b> ${esc(x.v)}</summary><pre style="border:0;padding:8px 0;max-height:none">${esc(x.r)}</pre></details>`).join("")+'<button id="wipe">Supprimer tous les rapports</button>':'<p class="dim">Aucun rapport. Enregistre-en un avant réparation et un après pour comparer.</p>');
-  $("v-car").innerHTML=h;$("save").onclick=save;
+  $("v-car").innerHTML=h+'<h2>Journal technique</h2><button data-log>Voir le journal</button>';$("save").onclick=save;
   if($("wipe"))$("wipe").onclick=e=>{if(e.target.dataset.ok){try{localStorage.removeItem("diag-hist")}catch{}renderCar()}else{e.target.dataset.ok=1;e.target.textContent="Toucher encore pour confirmer"}};
 }
 function report(){
@@ -422,10 +572,10 @@ async function live(){
 }
 function unlock(){if(wake){wake.release().catch(()=>{});wake=null}}
 function show(v){
-  view=v;["diag","live","vag","car","log"].forEach(x=>$("v-"+x).hidden=x!==v);
+  view=v;["diag","live","vag","shop","car","log"].forEach(x=>$("v-"+x).hidden=x!==v);
   document.querySelectorAll("nav button").forEach(b=>b.dataset.v===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
   liveRun++;unlock();window.scrollTo(0,0);
-  if(v==="live"&&!busy)live();if(v==="car")renderCar();if(v==="vag")renderVag();if(v==="log")$("log").textContent=logs.join("\n");
+  if(v==="live"&&!busy)live();if(v==="car")renderCar();if(v==="vag")renderVag();if(v==="shop"){$("start").hidden=true;renderShop()}if(v==="log")$("log").textContent=logs.join("\n");
 }
 /* ---------- Historique, gardé dans ce navigateur ---------- */
 const hist=()=>{try{return JSON.parse(localStorage.getItem("diag-hist"))||[]}catch{return []}};
@@ -525,14 +675,14 @@ function renderVag(){
     if(soot!=null){const [c,t,d]=sootLevel(soot);h+=`<div class="verdict ${c}" style="margin-bottom:10px"><h1 style="font-size:21px">${t}</h1><p>${d}</p></div>`}
     h+=rows(dpf)+note+'<details class="code"><summary><b>Avant une régénération</b></summary><p>Aucun défaut moteur présent. Réservoir au quart ou plus. Moteur chaud. Frein à main serré et point mort si elle se fait à l’arrêt.</p><p><b>L’échappement devient brûlant :</b> dehors, loin de tout ce qui brûle, et jamais sans surveillance.</p><p>Cette app ne peut pas la lancer : l’ordre du calculateur n’est pas public. Avec OBDeleven ou VCDS : 01 Moteur, Réglages de base, régénération de service du filtre à particules.</p></details>'}
   if(serv&&serv.length)h+="<h2>Entretien</h2>"+rows(serv)+note;
-  if(mods&&mods.length)h+='<details class="code"><summary><b>Remettre l’entretien à zéro</b></summary><p>Se fait au combiné, sans outil. Procédure du groupe VW pour compteurs à aiguilles, à vérifier dans le manuel de la voiture :</p><p>1. Coupe le contact.<br>2. Maintiens le bouton de remise à zéro du combiné (0.0 / SET).<br>3. Remets le contact sans lâcher.<br>4. Lâche quand le message de remise à zéro s’affiche.<br>5. Appuie encore une fois pour confirmer.</p><p class="dim">La voiture peut repasser en intervalle fixe. Relance ensuite le scan pour vérifier.</p></details>';
+  if(mods&&mods.length)h+='<details class="code"><summary><b>Remettre l’entretien à zéro</b></summary>'+RESET+'</details>';
   if(mods&&mods.length){
     const now=mods.reduce((n,o)=>n+(o.dtcs||[]).filter(d=>d.now).length,0),mem=mods.reduce((n,o)=>n+(o.dtcs||[]).filter(d=>!d.now).length,0);
     if(!busy)h+=`<h2>Modules</h2><p><b>${now}</b> présent${now>1?"s":""} maintenant, <b>${mem}</b> en mémoire.</p><p class="dim">« Présent maintenant » : à traiter en premier. « En mémoire » : ancien ou intermittent, à effacer puis recontrôler. Un défaut sur un équipement que la voiture n’a pas vient souvent d’un réglage du calculateur, mais vérifie avant de l’ignorer.</p>`;
     const rank=o=>o.dtcs&&o.dtcs.some(d=>d.now)?0:o.dtcs&&o.dtcs.length?1:o.err&&o.err!=="absent"?2:3,mute=mods.filter(o=>o.err==="absent");
     h+=mods.filter(o=>o.err!=="absent").sort((x,y)=>rank(x)-rank(y)).map(o=>{const i=mods.indexOf(o);
     const n=o.dtcs?o.dtcs.length:0;
-    return `<article class="code"><div class="top"><b>${esc(o.name)}</b>${o.dtcs?`<span class="tag ${n?"stop":"good"}">${n?n+" défaut"+(n>1?"s":""):"Aucun défaut"}</span>`:""}</div>${o.part?`<p class="dim">Réf. ${esc(o.part)}</p>`:""}${o.err?`<p class="dim">${ERR[o.err]||""}${o.nrc?" (code "+h2(o.nrc)+")":""}</p>`:""}${(o.dtcs||[]).map(d=>`<p><span class="id" style="font-size:19px">${d.no}</span> <span class="dim">(${d.hex})</span><br>${d.now?"<b>Présent maintenant</b>":d.conf?"En mémoire, pas présent":"En attente"}<br><a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('VCDS "'+d.no+'" '+o.name.slice(3))}">Chercher ce numéro</a></p>`).join("")}${n&&o.m[1]==="7E0"?'<p class="dim">L’onglet « Défauts » donne les codes P du moteur.</p>':""}${o.part2?'<p class="dim">Défauts confirmés seulement.</p>':""}${n&&!o.m[3]&&!busy?`<button class="danger" data-clr="${i}">Effacer ce module</button>`:""}${n&&o.m[3]?'<p class="dim">Effacement non proposé pour l’airbag.</p>':""}</article>`}).join("");
+    return `<article class="code"><div class="top"><b>${esc(o.name)}</b>${o.dtcs?`<span class="tag ${n?"stop":"good"}">${n?n+" défaut"+(n>1?"s":""):"Aucun défaut"}</span>`:""}</div>${o.part?`<p class="dim">Réf. ${esc(o.part)}</p>`:""}${o.err?`<p class="dim">${ERR[o.err]||""}${o.nrc?" (code "+h2(o.nrc)+")":""}</p>`:""}${(o.dtcs||[]).map(d=>`<p><span class="id" style="font-size:19px">${d.no}</span> <span class="dim">(${d.hex})</span><br>${d.now?"<b>Présent maintenant</b>":d.conf?"En mémoire, pas présent":"En attente"}<br><a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('VCDS "'+d.no+'" '+o.name.slice(3))}">Chercher ce numéro</a></p>`).join("")}${n&&o.m[1]==="7E0"?'<p class="dim">L’onglet « Défauts » donne les codes P du moteur.</p>':""}${o.part2?'<p class="dim">Défauts confirmés seulement.</p>':""}${n?`<div class="act">${modBtn(o.m[1])}</div>`:""}${n&&!o.m[3]&&!busy?`<button class="danger" data-clr="${i}">Effacer ce module</button>`:""}${n&&o.m[3]?'<p class="dim">Effacement non proposé pour l’airbag.</p>':""}</article>`}).join("");
     if(mute.length)h+=`<details class="code"><summary><b>${mute.length} module${mute.length>1?"s":""} sans réponse</b></summary><p>${mute.map(o=>esc(o.name)).join("<br>")}</p><p class="dim">Souvent un équipement que la voiture n’a pas : ce n’est pas un défaut. Si elle l’a, relance le scan.</p></details>`}
   el.innerHTML=h;if($("vscan"))$("vscan").onclick=scanVag;
   el.querySelectorAll("[data-clr]").forEach(b=>b.onclick=()=>{target=mods[b.dataset.clr];$("dlg2t").textContent="Effacer : "+target.name+" ?";$("dlg2").showModal()});
